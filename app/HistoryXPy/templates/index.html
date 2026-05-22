@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HistoryX — Historical Events</title>
+  <style>
+    :root {
+      --bg:     #0d1117;
+      --bg2:    #161b27;
+      --bg3:    #1c2236;
+      --accent: #c9a84c;
+      --acl:    #e8c97a;
+      --text:   #e2e8f0;
+      --muted:  #7a8599;
+      --border: #252d42;
+      --hover:  #212840;
+      --red:    #e07070;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .logo { font-size: 21px; font-weight: 800; color: var(--accent); letter-spacing: -.5px; }
+    .logo em { color: var(--muted); font-style: normal; font-weight: 300; }
+    .tagline { color: var(--muted); font-size: 12px; border-left: 1px solid var(--border); padding-left: 16px; }
+
+    /* ── LAYOUT ── */
+    .main { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── LEFT ── */
+    .left {
+      width: 390px; min-width: 390px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+    }
+    .search-box { padding: 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .search-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 12px; }
+    .fields { display: flex; gap: 8px; margin-bottom: 10px; }
+
+    select, input[type=number] {
+      background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 9px 11px; font-size: 14px; outline: none;
+      transition: border-color .15s;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    select { flex: 1; cursor: pointer; }
+    input[type=number] { width: 96px; -moz-appearance: textfield; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .btn {
+      width: 100%; background: var(--accent); color: #0d1117;
+      border: none; border-radius: 6px; padding: 10px;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; letter-spacing: .3px;
+      transition: background .15s, transform .1s;
+    }
+    .btn:hover  { background: var(--acl); }
+    .btn:active { transform: scale(.99); }
+
+    /* ── EVENT LIST ── */
+    .list-wrap { flex: 1; overflow-y: auto; }
+    .list-wrap::-webkit-scrollbar { width: 4px; }
+    .list-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .list-header {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      padding: 11px 20px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
+    }
+    .badge { background: var(--bg3); color: var(--accent); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+
+    .ev-item {
+      padding: 13px 20px; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background .12s;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .ev-item:hover  { background: var(--hover); }
+    .ev-item.active { background: var(--hover); border-left: 3px solid var(--accent); padding-left: 17px; }
+
+    .ev-date {
+      background: var(--bg3); color: var(--accent);
+      font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 4px;
+      white-space: nowrap; flex-shrink: 0; margin-top: 2px;
+    }
+    .ev-text { font-size: 13px; line-height: 1.55; }
+
+    /* ── STATES ── */
+    .state { padding: 56px 24px; text-align: center; color: var(--muted); }
+    .state-icon  { font-size: 44px; margin-bottom: 14px; opacity: .3; }
+    .state-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+    .state-sub   { font-size: 13px; line-height: 1.6; }
+
+    .spin-wrap { padding: 48px 0; text-align: center; }
+    .spinner {
+      width: 30px; height: 30px;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .75s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin-label { font-size: 13px; color: var(--muted); }
+
+    .err-box {
+      margin: 20px; padding: 14px 16px;
+      background: rgba(224,112,112,.08); border: 1px solid rgba(224,112,112,.25);
+      border-radius: 6px; color: var(--red); font-size: 13px; line-height: 1.6;
+    }
+
+    /* ── RIGHT ── */
+    .right { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+    .right::-webkit-scrollbar { width: 4px; }
+    .right::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .right-ph {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: var(--muted); padding: 48px;
+    }
+    .right-ph .icon { font-size: 60px; opacity: .15; margin-bottom: 20px; }
+    .right-ph p { font-size: 14px; text-align: center; line-height: 1.7; }
+
+    /* ── DETAIL ── */
+    .detail { padding: 32px; max-width: 740px; }
+
+    .hero { margin: -32px -32px 28px; max-height: 270px; overflow: hidden; position: relative; }
+    .hero img { width: 100%; object-fit: cover; display: block; }
+    .hero-fade { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 40%, var(--bg) 100%); }
+
+    .d-date  { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); margin-bottom: 8px; }
+    .d-title { font-size: 23px; font-weight: 700; line-height: 1.3; margin-bottom: 18px; }
+
+    .quote-block {
+      background: var(--bg2); border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0; padding: 13px 16px;
+      font-size: 13.5px; line-height: 1.7; margin-bottom: 22px;
+    }
+    .divider { height: 1px; background: var(--border); margin: 22px 0; }
+
+    .synopsis { font-size: 14.5px; line-height: 1.85; color: var(--muted); }
+    .synopsis p + p { margin-top: 14px; }
+    .desc-em { font-style: italic; color: var(--text); display: block; margin-bottom: 12px; }
+
+    .wiki-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--accent); text-decoration: none; font-size: 13px;
+      margin-top: 20px; padding: 8px 14px;
+      border: 1px solid var(--accent); border-radius: 6px; transition: all .15s;
+    }
+    .wiki-btn:hover { background: var(--accent); color: #0d1117; }
+
+    .rel-wrap { margin-top: 28px; }
+    .rel-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; transition: all .12s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">History<em>X</em></div>
+  <div class="tagline">Explore the events that shaped our world</div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="left">
+    <div class="search-box">
+      <div class="search-label">Browse History</div>
+      <div class="fields">
+        <select id="sel-month">
+          <option>January</option><option>February</option><option>March</option>
+          <option>April</option><option>May</option><option>June</option>
+          <option>July</option><option>August</option><option>September</option>
+          <option>October</option><option>November</option><option>December</option>
+        </select>
+        <input type="number" id="inp-year" placeholder="Year" min="-3000" max="2025" />
+      </div>
+      <button class="btn" onclick="doSearch()">Explore This Month</button>
+    </div>
+
+    <div class="list-wrap" id="list-wrap">
+      <div class="state">
+        <div class="state-icon">📜</div>
+        <div class="state-title">Select a date to begin</div>
+        <div class="state-sub">Choose a month and year to discover<br>the events that shaped history.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right" id="right">
+    <div class="right-ph">
+      <div class="icon">🗺️</div>
+      <p>Select an event from the list<br>to read its full story</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let allEvents = [];
+
+// Default to current month/year
+const now = new Date();
+document.getElementById('sel-month').value =
+  ['January','February','March','April','May','June',
+   'July','August','September','October','November','December'][now.getMonth()];
+document.getElementById('inp-year').value = now.getFullYear();
+
+document.getElementById('inp-year').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+async function doSearch() {
+  const month = document.getElementById('sel-month').value;
+  const year  = document.getElementById('inp-year').value.trim();
+
+  if (!year) { alert('Please enter a year.'); return; }
+
+  setList(spinner('Searching historical records…'));
+  clearRight();
+
+  try {
+    const res  = await fetch(`/api/events?month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}`);
+    const data = await res.json();
+
+    if (!res.ok || data.error) throw new Error(data.error || 'Unknown error');
+
+    allEvents = data.events;
+    renderList(allEvents, month, year);
+  } catch (err) {
+    setList(`<div class="err-box">${esc(err.message)}</div>`);
+  }
+}
+
+function renderList(events, month, year) {
+  if (!events.length) {
+    setList(`
+      <div class="list-header"><span>${esc(month)} ${esc(year)}</span><span class="badge">0</span></div>
+      <div class="state">
+        <div class="state-icon">🔍</div>
+        <div class="state-title">No events found</div>
+        <div class="state-sub">No parseable event list found<br>for this month and year.</div>
+      </div>`);
+    return;
+  }
+
+  let html = `<div class="list-header">
+    <span>${esc(month)} ${esc(year)}</span>
+    <span class="badge">${events.length}</span>
+  </div>`;
+
+  events.forEach((ev, i) => {
+    html += `<div class="ev-item" id="ev-${i}" onclick="selectEvent(${i})">
+      ${ev.date ? `<div class="ev-date">${esc(ev.date)}</div>` : ''}
+      <div class="ev-text">${esc(ev.text)}</div>
+    </div>`;
+  });
+
+  setList(html);
+}
+
+async function selectEvent(idx) {
+  document.querySelectorAll('.ev-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById(`ev-${idx}`);
+  if (el) { el.classList.add('active'); el.scrollIntoView({ block: 'nearest' }); }
+
+  const ev = allEvents[idx];
+  if (!ev) return;
+
+  setRight(`<div class="detail">${spinner('Loading synopsis…')}</div>`);
+
+  let summary = null;
+  if (ev.primary) {
+    try {
+      const res = await fetch(`/api/summary?title=${encodeURIComponent(ev.primary.path.slice(6))}`);
+      if (res.ok) summary = await res.json();
+    } catch (_) {}
+  }
+
+  renderDetail(ev, summary);
+}
+
+async function loadChip(path, label) {
+  setRight(`<div class="detail">${spinner('Loading ' + esc(label) + '…')}</div>`);
+  try {
+    const res = await fetch(`/api/summary?title=${encodeURIComponent(path.slice(6))}`);
+    if (!res.ok) throw new Error();
+    const sum = await res.json();
+    const fake = { date:'', full_text: sum.description || label, links:[], primary:{ title:label, path } };
+    renderDetail(fake, sum);
+  } catch (_) {
+    setRight(`<div class="detail"><div class="err-box">Could not load article for "${esc(label)}".</div></div>`);
+  }
+}
+
+function renderDetail(ev, sum) {
+  const title   = sum?.title || ev.primary?.title || 'Historical Event';
+  const desc    = sum?.description || '';
+  const extract = sum?.extract || '';
+  const img     = sum?.thumbnail?.source || '';
+  const path    = ev.primary?.path || '';
+
+  const hero = img
+    ? `<div class="hero"><img src="${img}" alt="${esc(title)}" /><div class="hero-fade"></div></div>`
+    : '';
+
+  const chips = (ev.links || []).slice(1, 7).map(l =>
+    `<span class="chip" onclick="loadChip('${esc(l.path)}','${esc(l.title)}')">${esc(l.title)}</span>`
+  ).join('');
+
+  const relWrap = chips
+    ? `<div class="rel-wrap"><div class="rel-label">Related Topics</div><div class="chips">${chips}</div></div>`
+    : '';
+
+  const wikiBtn = path
+    ? `<a href="https://en.wikipedia.org${path}" target="_blank" class="wiki-btn">Read full article on Wikipedia ↗</a>`
+    : '';
+
+  const body = extract
+    ? `<p>${esc(extract)}</p>`
+    : `<p style="font-style:italic">No additional synopsis available for this event.</p>`;
+
+  setRight(`<div class="detail">
+    ${hero}
+    ${ev.date ? `<div class="d-date">${esc(ev.date)}</div>` : ''}
+    <div class="d-title">${esc(title)}</div>
+    <div class="quote-block">${esc(ev.full_text)}</div>
+    <div class="divider"></div>
+    <div class="synopsis">
+      ${desc ? `<span class="desc-em">${esc(desc)}</span>` : ''}
+      ${body}
+    </div>
+    ${wikiBtn}
+    ${relWrap}
+  </div>`);
+}
+
+function setList(html)  { document.getElementById('list-wrap').innerHTML = html; }
+function setRight(html) { document.getElementById('right').innerHTML = html; }
+
+function clearRight() {
+  setRight(`<div class="right-ph">
+    <div class="icon">🗺️</div>
+    <p>Select an event from the list<br>to read its full story</p>
+  </div>`);
+}
+
+function spinner(label) {
+  return `<div class="spin-wrap"><div class="spinner"></div><div class="spin-label">${label}</div></div>`;
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+</script>
+</body>
+</html>
